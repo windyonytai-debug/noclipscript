@@ -1,0 +1,124 @@
+--!strict
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+
+if not LocalPlayer then
+    warn("LocalPlayer not found. This script must run on the client.")
+    return
+end
+
+local isNoclipping = false
+local characterCanCollideStates: { [BasePart]: boolean } = {}
+local noclipFrame: GuiObject
+local toggleButton: TextButton
+
+local function createNoclipGUI()
+    local screenGui = Instance.new("ScreenGui")
+    screenGui.Name = "NoclipGUI"
+    screenGui.DisplayOrder = 100
+    screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Global
+    screenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+    noclipFrame = Instance.new("Frame")
+    noclipFrame.Name = "NoclipFrame"
+    noclipFrame.Size = UDim2.new(0.2, 0, 0.1, 0)
+    noclipFrame.Position = UDim2.new(0.4, 0, 0.8, 0)
+    noclipFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    noclipFrame.BorderSizePixel = 0
+    noclipFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+    noclipFrame.Parent = screenGui
+
+    toggleButton = Instance.new("TextButton")
+    toggleButton.Name = "ToggleButton"
+    toggleButton.Size = UDim2.new(0.9, 0, 0.8, 0)
+    toggleButton.Position = UDim2.new(0.5, 0, 0.5, 0)
+    toggleButton.AnchorPoint = Vector2.new(0.5, 0.5)
+    toggleButton.BackgroundColor3 = Color3.fromRGB(80, 80, 80)
+    toggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    toggleButton.Text = "Noclip: OFF"
+    toggleButton.Font = Enum.Font.SourceSansBold
+    toggleButton.TextSize = 20
+    toggleButton.TextScaled = false
+    toggleButton.BorderSizePixel = 0
+    toggleButton.CornerRadius = UDim.new(0.2, 0)
+    toggleButton.Parent = noclipFrame
+
+    local uiStroke = Instance.new("UIStroke")
+    uiStroke.Color = Color3.fromRGB(20, 20, 20)
+    uiStroke.Thickness = 2
+    uiStroke.Parent = toggleButton
+
+    local uiPadding = Instance.new("UIPadding")
+    uiPadding.PaddingLeft = UDim.new(0.05, 0)
+    uiPadding.PaddingRight = UDim.new(0.05, 0)
+    uiPadding.PaddingTop = UDim.new(0.1, 0)
+    uiPadding.PaddingBottom = UDim.new(0.1, 0)
+    uiPadding.Parent = noclipFrame
+end
+
+local function enableNoclip()
+    local character = LocalPlayer.Character
+    if character then
+        characterCanCollideStates = {}
+        for _, part in ipairs(character:GetChildren()) do
+            if part:IsA("BasePart") then
+                characterCanCollideStates[part] = part.CanCollide
+                part.CanCollide = false
+            end
+        end
+        isNoclipping = true
+        if toggleButton then
+            toggleButton.Text = "Noclip: ON"
+            toggleButton.BackgroundColor3 = Color3.fromRGB(60, 160, 60)
+        end
+        print("Noclip enabled.")
+    end
+end
+
+local function disableNoclip()
+    local character = LocalPlayer.Character
+    if character then
+        for part, originalState in pairs(characterCanCollideStates) do
+            if part:IsA("BasePart") and part.Parent == character then
+                part.CanCollide = originalState
+            end
+        end
+        isNoclipping = false
+        if toggleButton then
+            toggleButton.Text = "Noclip: OFF"
+            toggleButton.BackgroundColor3 = Color3.fromRGB(80, 80, 80)
+        end
+        print("Noclip disabled.")
+    end
+end
+
+local function toggleNoclip()
+    if isNoclipping then
+        disableNoclip()
+    else
+        enableNoclip()
+    end
+end
+
+LocalPlayer.CharacterAdded:Connect(function(character)
+    character:WaitForChild("HumanoidRootPart")
+    if isNoclipping then
+        enableNoclip()
+    end
+end)
+
+createNoclipGUI()
+
+if toggleButton then
+    toggleButton.MouseButton1Click:Connect(toggleNoclip)
+end
+
+UserInputService.InputBegan:Connect(function(input, gameProcessedEvent)
+    if input.KeyCode == Enum.KeyCode.N and not gameProcessedEvent then
+        toggleNoclip()
+    end
+end)
+
+print("Noclip script initialized.")
